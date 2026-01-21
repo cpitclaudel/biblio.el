@@ -39,10 +39,15 @@
 RECORD is a formatted record as expected by `biblio-insert-result'."
   (let-alist record
     (if .direct-url
-        (let* ((fname (concat .identifier ".pdf"))
-               (target (read-file-name "Save as (see also biblio-download-directory): "
-                                       biblio-download-directory fname nil fname)))
-          (url-copy-file .direct-url (expand-file-name target biblio-download-directory)))
+        (let* ((citekey (if biblio-bibtex-use-autokey
+                            (when-let ((bibtex (biblio-format-bibtex
+                                                (biblio-arxiv--build-bibtex-1 record) t)))
+                              (when (string-match "@[^{]+{\\([^,]+\\)," bibtex)
+                                (match-string 1 bibtex)))
+                          (alist-get 'identifier record)))
+               (fname (concat citekey ".pdf"))
+               (target (read-file-name "Save as: " biblio-download-directory fname nil fname)))
+          (url-copy-file .direct-url target))
       (user-error "This record does not contain a direct URL (try arXiv or HAL)"))))
 
 ;;;###autoload
